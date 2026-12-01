@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+## [0.11.4] - 2026-12-01 | Rising World 0.9.4
+
+- Reconcile world treasury annual capital during game-year rollover and retain the existing idempotent issuance correlation.
+- Update the provided Rising World Plugin API to 0.9.4.
+
+
 ## [0.11.3] - 2026-11-27 | Transaction reversal lookup
 
 - The administrator reversal dialog retrieves the selected ledger row by transaction ID and preserves its audit trail. Repeated reversal attempts leave balances and history intact.

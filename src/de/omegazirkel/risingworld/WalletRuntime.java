@@ -60,6 +60,8 @@ class WalletRuntime extends Plugin {
     private static PlayerSettings playerSettings;
     private static Connection sqliteCon;
     private static String worldSystemAccountId;
+    private boolean worldTreasuryMonitoring;
+    private int reconciledTreasuryYear = -1;
     public static String name;
 
     public static OZLogger logger() {
@@ -100,11 +102,13 @@ class WalletRuntime extends Plugin {
                         "world:" + worldName.trim() + ":initial-capital");
                 if (!seed.success) logger().error("Failed to fund new world account: " + seed.message);
             }
-            WalletTransactionResult annualCapital = new WorldTreasuryService(walletService, name).reconcile(
-                    worldSystemAccountId, Server.getGameTime(net.risingworld.api.objects.Time.Unit.Years),
-                    Server.getGameTimeSpeed(), daysPerMonth(), s.defaultCurrencyIdentifier, s.worldAnnualCapital);
-            if (!annualCapital.success) logger().error("Failed to issue annual world treasury capital: "
-                    + annualCapital.message);
+            if (worldAccount.success) {
+                WorldTreasuryService treasury = new WorldTreasuryService(walletService, name);
+                reconciledTreasuryYear = -1;
+                reconcileWorldTreasury(treasury);
+                worldTreasuryMonitoring = true;
+                queueWorldTreasuryCheck(treasury);
+            }
         } catch (SQLException ex) {
             logger().error("Failed to initialize wallet database: " + ex.getMessage());
             ex.printStackTrace();
@@ -126,6 +130,26 @@ class WalletRuntime extends Plugin {
         logger().info(this.getName() + " Plugin is enabled version:" + this.getDescription("version"));
     }
 
+    private void queueWorldTreasuryCheck(WorldTreasuryService treasury) {
+        executeDelayed(30, () -> {
+            if (!worldTreasuryMonitoring) return;
+            reconcileWorldTreasury(treasury);
+            queueWorldTreasuryCheck(treasury);
+        });
+    }
+
+    private void reconcileWorldTreasury(WorldTreasuryService treasury) {
+        int year = Server.getGameDate().getYear();
+        if (year <= reconciledTreasuryYear || s.worldAnnualCapital == 0) return;
+        WalletTransactionResult annualCapital = treasury.reconcile(worldSystemAccountId, year,
+                Server.getGameTimeSpeed(), daysPerMonth(), s.defaultCurrencyIdentifier, s.worldAnnualCapital);
+        if (annualCapital.success) {
+            reconciledTreasuryYear = year;
+        } else {
+            logger().error("Failed to issue annual world treasury capital: " + annualCapital.message);
+        }
+    }
+
     private int daysPerMonth() {
         try {
             String configured = Server.getOption("Days_Per_Month");
@@ -139,6 +163,7 @@ class WalletRuntime extends Plugin {
 
     @Override
     public void onDisable() {
+        worldTreasuryMonitoring = false;
         if (erasureRegistration != null) erasureRegistration.close();
         if (name != null) {
             PluginShortcutVisibility.unregister(name);
