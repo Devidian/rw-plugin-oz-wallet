@@ -521,6 +521,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
                 systemAccountOffset = Math.max(0, systemAccountOffset - SYSTEM_ACCOUNT_PAGE_SIZE);
                 rebuild();
             });
+            previous.setTextTooltip(t().get("tc.tooltip.previous_page", uiPlayer));
             previous.setPosition(38, 0, true);
             previous.style.top.set(398, Unit.Pixel);
             body.addChild(previous);
@@ -530,6 +531,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
                 systemAccountOffset += SYSTEM_ACCOUNT_PAGE_SIZE;
                 rebuild();
             });
+            next.setTextTooltip(t().get("tc.tooltip.next_page", uiPlayer));
             next.setPosition(62, 0, true);
             next.style.top.set(398, Unit.Pixel);
             body.addChild(next);
@@ -701,6 +703,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
                                     ? t().get("tc.wallet.reverse.already.reversed", uiPlayer) : result.message);
                     rebuild();
                 }));
+        button.setTextTooltip(t().get("tc.wallet.reverse.title", uiPlayer));
         button.setSize(28, 24, false);
         return new TableCell(button, width);
     }
@@ -717,6 +720,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
                     else uiPlayer.showErrorMessageBox(t().get("tc.wallet.reverse.title", uiPlayer), result.message);
                     rebuild();
                 }));
+        button.setTextTooltip(t().get("tc.wallet.reverse.title", uiPlayer));
         button.setSize(28, 24, false);
         return new TableCell(button, width);
     }

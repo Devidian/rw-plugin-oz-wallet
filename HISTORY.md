@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## [0.11.5] - 2026-12-04 | Localized tooltips
+
+- Localized tooltips identify transaction reversal and system-account page controls.
+- Requires OZ Tools 0.31.3 or later.
+
 ## [0.11.4] - 2026-12-01 | Rising World 0.9.4
 
 - Reconcile world treasury annual capital during game-year rollover and retain the existing idempotent issuance correlation.

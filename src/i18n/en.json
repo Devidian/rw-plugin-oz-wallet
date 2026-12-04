@@ -1,5 +1,9 @@
 {
   "tc": {
+    "tooltip": {
+      "previous_page": "Previous page",
+      "next_page": "Next page"
+    },
     "btn": {
       "wallet": {
         "hud": {
