@@ -50,6 +50,7 @@ import net.risingworld.api.ui.UITarget;
 
 class WalletRuntime extends Plugin {
     private PlayerErasureService.Registration erasureRegistration;
+    private Runnable removeHudThemeListener;
     static final Colors c = Colors.getInstance();
     private static final String WELCOME_BONUS_CLAIMED_KEY = "oz.wallet.welcomeBonusClaimed";
     private static final String WELCOME_BONUS_REASON = "Welcome bonus";
@@ -127,6 +128,9 @@ class WalletRuntime extends Plugin {
                         s::initSettings));
         PluginInfoStatusProviders.registerProvider(
                 new WalletPluginInfoStatusProvider((Wallet) this, getDescription("version")));
+        removeHudThemeListener = WalletCurrencyHud.registerThemeListener(
+                () -> enqueue(this::refreshWalletHudThemes));
+        refreshAllWalletHuds();
         logger().info(this.getName() + " Plugin is enabled version:" + this.getDescription("version"));
     }
 
@@ -164,6 +168,9 @@ class WalletRuntime extends Plugin {
     @Override
     public void onDisable() {
         worldTreasuryMonitoring = false;
+        Runnable removeListener = removeHudThemeListener;
+        removeHudThemeListener = null;
+        if (removeListener != null) removeListener.run();
         if (erasureRegistration != null) erasureRegistration.close();
         if (name != null) {
             PluginShortcutVisibility.unregister(name);
@@ -667,6 +674,16 @@ class WalletRuntime extends Plugin {
         Player player = Server.getPlayerByDbID(playerDbId);
         if (player != null && player.isConnected() && player.isSpawned() && isWalletHudEnabled(player)) {
             syncWalletHud(player);
+        }
+    }
+
+    private void refreshWalletHudThemes() {
+        if (removeHudThemeListener == null) return;
+        for (Player player : Server.getAllPlayers()) {
+            if (player != null && player.isConnected()
+                    && player.getAttribute(WalletCurrencyHud.ATTRIBUTE_KEY) instanceof WalletCurrencyHud hud) {
+                hud.refreshTheme();
+            }
         }
     }
 

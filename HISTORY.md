@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## [0.11.6] - 2026-12-11 | UI theme support
+
+- Wallet inventory and overview adopt OZ Tools UI themes. The inventory wallet updates for connected players when the theme changes.
+- Theme colors are provided by OZ Tools 0.34.0 or later. Older versions retain the existing appearance.
+
 ## [0.11.5] - 2026-12-04 | Localized tooltips
 
 - Localized tooltips identify transaction reversal and system-account page controls.

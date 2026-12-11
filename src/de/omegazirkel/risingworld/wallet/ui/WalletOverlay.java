@@ -460,9 +460,10 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         search.setPosition(12, 12, false);
         search.setSize(360, 34, false);
         search.setMaxCharacters(120);
-        search.setBackgroundColor(0.02f, 0.02f, 0.02f, 0.78f);
+        search.setBackgroundColor(WalletTheme.color("wallet.search.background", 0x050505C6));
+        search.setFontColor(WalletTheme.color("wallet.text", 0xFFFFFFFF));
         search.setBorder(1);
-        search.setBorderColor(0.95f, 0.75f, 0.25f, 0.46f);
+        search.setBorderColor(WalletTheme.color("wallet.search.border", 0xF2BF3F75));
         body.addChild(search);
 
         AdvancedButton searchButton = actionButton(t().get("tc.wallet.search", uiPlayer), () ->
@@ -515,6 +516,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         pageLabel.style.top.set(398, Unit.Pixel);
         pageLabel.setSize(180, 32, false);
         pageLabel.setTextAlign(TextAnchor.MiddleCenter);
+        pageLabel.setFontColor(WalletTheme.color("wallet.text", 0xFFFFFFFF));
         body.addChild(pageLabel);
         if (systemAccountOffset > 0) {
             AdvancedButton previous = actionButton("<", () -> {
@@ -622,9 +624,9 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         card.setPivot(Pivot.UpperLeft);
         card.setSize(280, 124, false);
         card.setMargin(10f);
-        card.setBackgroundColor(0.14f, 0.13f, 0.12f, 0.92f);
+        WalletTheme.applyBackground(card, "wallet.card.background", 0x23211EEA);
         card.setBorder(1);
-        card.setBorderColor(0.95f, 0.75f, 0.25f, 0.26f);
+        card.setBorderColor(WalletTheme.color("wallet.card.border", 0xF2BF3F42));
         card.setBorderEdgeRadius(6, false);
 
         OZUIElement icon = new OZUIElement();
@@ -642,6 +644,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         name.style.height.set(24, Unit.Pixel);
         name.setFont(Font.DefaultBold);
         name.setFontSize(17);
+        name.setFontColor(WalletTheme.color("wallet.text", 0xFFFFFFFF));
         name.setTextAlign(TextAnchor.MiddleLeft);
         name.setTextWrap(false);
         card.addChild(name);
@@ -658,6 +661,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         source.style.height.set(38, Unit.Pixel);
         source.setFont(Font.Default);
         source.setFontSize(13);
+        source.setFontColor(WalletTheme.color("wallet.text", 0xFFFFFFFF));
         source.setTextAlign(TextAnchor.MiddleLeft);
         source.setTextWrap(true);
         card.addChild(source);
@@ -673,6 +677,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         // amount.setBackgroundColor(0,0,0,1);
         amount.setFont(Font.DefaultBold);
         amount.setFontSize(20);
+        amount.setFontColor(WalletTheme.color("wallet.text", 0xFFFFFFFF));
         amount.setTextAlign(TextAnchor.MiddleRight);
         amount.setTextWrap(false);
         card.addChild(amount);
@@ -684,6 +689,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         UILabel label = new UILabel(text == null ? "" : text);
         label.setFont(Font.Default);
         label.setFontSize(13);
+        label.setFontColor(WalletTheme.color("wallet.text", 0xFFFFFFFF));
         label.setTextWrap(false);
         label.setTextAlign(TextAnchor.MiddleLeft);
         return new TableCell(label, width);
@@ -731,6 +737,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         label.setPosition(50, 50, true);
         label.setFont(Font.DefaultBold);
         label.setFontSize(18);
+        label.setFontColor(WalletTheme.color("wallet.text", 0xFFFFFFFF));
         label.setTextAlign(TextAnchor.MiddleCenter);
         return label;
     }

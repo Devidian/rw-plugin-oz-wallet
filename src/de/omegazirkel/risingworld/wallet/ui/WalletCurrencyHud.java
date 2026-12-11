@@ -1,5 +1,6 @@
 package de.omegazirkel.risingworld.wallet.ui;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import de.omegazirkel.risingworld.tools.ui.AssetManager;
@@ -28,6 +29,9 @@ public class WalletCurrencyHud extends OZUIElement {
 
     private final OZUIElement rows;
     private final UIScrollView scrollView;
+    private final UILabel title;
+    private final List<UILabel> amounts = new ArrayList<>();
+    private final List<UILabel> names = new ArrayList<>();
     private final Player player;
 
     public WalletCurrencyHud(Player player, String titleText, List<WalletBalance> balances) {
@@ -38,18 +42,15 @@ public class WalletCurrencyHud extends OZUIElement {
         style.top.set(20.5f, Unit.Percent);
         style.width.set(PANEL_WIDTH, Unit.Pixel);
         style.height.set(PANEL_HEIGHT, Unit.Percent);
-        setBackgroundColor(0f, 0f, 0f, 0.74f);
         setBorder(1);
-        setBorderColor(0.95f, 0.75f, 0.25f, 0.42f);
 
-        UILabel title = new UILabel(titleText);
+        title = new UILabel(titleText);
         title.setPivot(Pivot.UpperLeft);
         title.setPosition(18, 12, false);
         title.style.width.set(244, Unit.Pixel);
         title.style.height.set(26, Unit.Pixel);
         title.setFont(Font.DefaultBold);
         title.setFontSize(20);
-        title.setFontColor(0xFFFFFFFF);
         title.setTextAlign(TextAnchor.MiddleLeft);
         title.setTextWrap(false);
         addChild(title);
@@ -62,9 +63,7 @@ public class WalletCurrencyHud extends OZUIElement {
         scrollView.setHorizontalScrollerVisibility(ScrollerVisibility.Hidden);
         scrollView.setVerticalScrollerVisibility(ScrollerVisibility.Hidden);
         scrollView.setMouseWheelScrollSize(24);
-        scrollView.setBackgroundColor(0.08f, 0.08f, 0.08f, 0.55f);
         scrollView.setBorder(1);
-        scrollView.setBorderColor(0.95f, 0.75f, 0.25f, 0.28f);
         addChild(scrollView);
 
         rows = new OZUIElement();
@@ -77,8 +76,28 @@ public class WalletCurrencyHud extends OZUIElement {
         update(balances);
     }
 
+    public static Runnable registerThemeListener(Runnable listener) {
+        return WalletTheme.registerChangeListener(listener);
+    }
+
+    /** Updates an attached HUD in place, preserving its rows and scroll position. */
+    public void refreshTheme() {
+        WalletTheme.applyBackground(this, "wallet.hud.background", 0x000000BC);
+        setBorderColor(WalletTheme.color("wallet.hud.border", 0xF2BF3F6B));
+        title.setFontColor(WalletTheme.color("wallet.hud.title", 0xFFFFFFFF));
+        WalletTheme.applyBackground(scrollView, "wallet.hud.contentBackground", 0x1414148C);
+        scrollView.setBorderColor(WalletTheme.color("wallet.hud.contentBorder", 0xF2BF3F47));
+
+        int amountColor = WalletTheme.color("wallet.hud.amount", 0xF5D36AFF);
+        int nameColor = WalletTheme.color("wallet.hud.secondary", 0xD8D8D8FF);
+        amounts.forEach(label -> label.setFontColor(amountColor));
+        names.forEach(label -> label.setFontColor(nameColor));
+    }
+
     public void update(List<WalletBalance> balances) {
         rows.removeAllChilds();
+        amounts.clear();
+        names.clear();
         int visibleRows = balances == null || balances.isEmpty() ? 1 : Math.min(balances.size(), 8);
         float contentHeight = visibleRows * ROW_HEIGHT;
         int totalRows = balances == null || balances.isEmpty() ? 1 : balances.size();
@@ -87,13 +106,13 @@ public class WalletCurrencyHud extends OZUIElement {
         rows.style.height.set(totalRows * ROW_HEIGHT, Unit.Pixel);
         if (balances == null || balances.isEmpty()) {
             rows.addChild(emptyRow());
-            return;
+        } else {
+            int index = 0;
+            for (WalletBalance balance : balances) {
+                rows.addChild(balanceRow(balance, index++));
+            }
         }
-        int index = 0;
-        for (WalletBalance balance : balances) {
-            rows.addChild(balanceRow(balance, index));
-            index++;
-        }
+        refreshTheme();
     }
 
     public void update(WalletCurrency currency, long amount) {
@@ -130,7 +149,7 @@ public class WalletCurrencyHud extends OZUIElement {
         amountLabel.style.height.set(22, Unit.Pixel);
         amountLabel.setFont(Font.DefaultBold);
         amountLabel.setFontSize(17);
-        amountLabel.setFontColor(0xF5D36AFF);
+        amounts.add(amountLabel);
         amountLabel.setTextAlign(TextAnchor.MiddleLeft);
         amountLabel.setTextWrap(false);
         row.addChild(amountLabel);
@@ -144,7 +163,7 @@ public class WalletCurrencyHud extends OZUIElement {
         nameLabel.style.height.set(15, Unit.Pixel);
         nameLabel.setFont(Font.Default);
         nameLabel.setFontSize(11);
-        nameLabel.setFontColor(0xD8D8D8FF);
+        names.add(nameLabel);
         nameLabel.setTextAlign(TextAnchor.MiddleLeft);
         nameLabel.setTextWrap(false);
         row.addChild(nameLabel);
@@ -159,7 +178,7 @@ public class WalletCurrencyHud extends OZUIElement {
         label.style.height.set(30, Unit.Pixel);
         label.setFont(Font.Default);
         label.setFontSize(16);
-        label.setFontColor(0xD8D8D8FF);
+        names.add(label);
         label.setTextAlign(TextAnchor.MiddleLeft);
         return label;
     }

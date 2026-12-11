@@ -1,5 +1,7 @@
 # PLANS.md
 
+- [x] Apply optional OZ Tools UI theme colors to wallet UI.
+
 Planning is stored in repository-local docs.
 
 Current Development test work: [docs/active/next-250926b.md](docs/active/next-250926b.md).
