@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Wallet joins the Tools inventory sidebar between Inspector and Merger. Its rows and theme stay unchanged.
+
 ## [0.11.6] - 2026-12-11 | UI theme support
 
 - Wallet inventory and overview adopt OZ Tools UI themes. The inventory wallet updates for connected players when the theme changes.

@@ -1,5 +1,7 @@
 # OZ - Wallet
 
+The inventory HUD joins the shared sidebar when available and retains its previous position with older Tools builds. Build against the matching local Tools checkout until the sidebar API is released.
+
 Wallet inventory and overview adopt OZ Tools UI themes. The inventory wallet updates for connected players when the theme changes. Theme colors require OZ Tools 0.34.0 or later. Older Tools versions retain the existing appearance.
 
 **Build baseline:** JDK 25 (`--release 25`) and the bundled Rising World PluginAPI 0.9.4 JAR.

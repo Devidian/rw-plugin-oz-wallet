@@ -1,5 +1,7 @@
 # PLANS.md
 
+- [ ] Verify inventory sidebar alignment, visibility and interaction after reload in game.
+
 - [x] Apply optional OZ Tools UI theme colors to wallet UI.
 
 Planning is stored in repository-local docs.

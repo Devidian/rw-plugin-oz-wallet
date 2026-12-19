@@ -63,7 +63,7 @@
         <dependency>
             <groupId>com.github.devidian</groupId>
             <artifactId>rw-plugin-oz-tools</artifactId>
-            <version>0.31.3</version>
+            <version>0.38.2</version>
         </dependency>
 
         <!-- Rising World PluginAPI -->

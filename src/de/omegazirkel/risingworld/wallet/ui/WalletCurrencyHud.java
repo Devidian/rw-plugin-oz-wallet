@@ -22,8 +22,6 @@ import net.risingworld.api.ui.style.Unit;
 public class WalletCurrencyHud extends OZUIElement {
     public static final String ATTRIBUTE_KEY = "wallet.ui.currencyHud";
 
-    private static final float PANEL_WIDTH = 280f;
-    private static final float PANEL_HEIGHT = 50f;
     private static final float ROW_HEIGHT = 66f;
     private static final float ICON_SIZE = 28f;
 
@@ -37,11 +35,7 @@ public class WalletCurrencyHud extends OZUIElement {
     public WalletCurrencyHud(Player player, String titleText, List<WalletBalance> balances) {
         this.player = player;
         setPivot(Pivot.UpperLeft);
-        style.position.set(Position.Absolute);
-        style.left.set(78, Unit.Percent);
-        style.top.set(20.5f, Unit.Percent);
-        style.width.set(PANEL_WIDTH, Unit.Pixel);
-        style.height.set(PANEL_HEIGHT, Unit.Percent);
+        style.width.set(280, Unit.Pixel);
         setBorder(1);
 
         title = new UILabel(titleText);
@@ -112,6 +106,9 @@ public class WalletCurrencyHud extends OZUIElement {
                 rows.addChild(balanceRow(balance, index++));
             }
         }
+        updateStyle();
+        scrollView.updateStyle();
+        rows.updateStyle();
         refreshTheme();
     }
 

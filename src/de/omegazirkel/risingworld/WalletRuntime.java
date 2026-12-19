@@ -46,6 +46,7 @@ import net.risingworld.api.events.player.PlayerCommandEvent;
 import net.risingworld.api.events.player.PlayerDisconnectEvent;
 import net.risingworld.api.events.player.PlayerSpawnEvent;
 import net.risingworld.api.objects.Player;
+import de.omegazirkel.risingworld.tools.ui.InventorySidebar;
 import net.risingworld.api.ui.UITarget;
 
 class WalletRuntime extends Plugin {
@@ -617,6 +618,16 @@ class WalletRuntime extends Plugin {
         return playerSettings.getBoolean(player.getDbID(), WalletPlayerPluginSettings.SHOW_WALLET_HUD_KEY).orElse(true);
     }
 
+    private static boolean sidebarAvailable() {
+        try {
+            Class.forName("de.omegazirkel.risingworld.tools.ui.InventorySidebar", false,
+                    OZTools.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException olderTools) {
+            return false;
+        }
+    }
+
     public static void syncWalletHud(Player player) {
         if (player == null || walletService == null || playerSettings == null || !player.isConnected()
                 || !player.isSpawned() || !isWalletHudEnabled(player)) {
@@ -648,7 +659,13 @@ class WalletRuntime extends Plugin {
                 player,
                 t.get("tc.wallet.inventory.panel.title", player),
                 balances);
-        player.addUIElement(hud, UITarget.Inventory);
+        if (sidebarAvailable()) {
+            InventorySidebar.register(player, WalletCurrencyHud.ATTRIBUTE_KEY, 200, hud);
+        } else {
+            // Preserve the original placement when paired with a pre-sidebar Tools build.
+            hud.setPosition(78, 20.5f, true);
+            player.addUIElement(hud, UITarget.Inventory);
+        }
         player.setAttribute(WalletCurrencyHud.ATTRIBUTE_KEY, hud);
     }
 
@@ -658,7 +675,8 @@ class WalletRuntime extends Plugin {
         }
         Object existing = player.getAttribute(WalletCurrencyHud.ATTRIBUTE_KEY);
         if (existing instanceof WalletCurrencyHud hud) {
-            player.removeUIElement(hud);
+            if (sidebarAvailable()) InventorySidebar.unregister(player, hud);
+            else if (player.isConnected()) player.removeUIElement(hud);
         }
         player.deleteAttribute(WalletCurrencyHud.ATTRIBUTE_KEY);
     }
