@@ -1,6 +1,6 @@
 # PLANS.md
 
-- [ ] Verify inventory sidebar alignment, visibility and interaction after reload in game.
+- [x] Shared inventory UI accepted on Development on 2026-12-19.
 
 - [x] Apply optional OZ Tools UI theme colors to wallet UI.
 

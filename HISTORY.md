@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+## [0.12.0] - 2026-12-19
+
 - Wallet joins the Tools inventory sidebar between Inspector and Merger. Its rows and theme stay unchanged.
 
 ## [0.11.6] - 2026-12-11 | UI theme support
