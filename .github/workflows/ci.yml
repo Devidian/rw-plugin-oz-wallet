@@ -86,7 +86,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Devidian/rw-plugin-oz-tools
-          ref: v0.39.0
+          ref: v0.45.0
           path: .ci/rw-plugin-oz-tools
 
       - name: Install OZ Tools PluginAPI locally
@@ -190,7 +190,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: Devidian/rw-plugin-oz-tools
-          ref: v0.39.0
+          ref: v0.45.0
           path: .ci/rw-plugin-oz-tools
 
       - name: Install OZ Tools PluginAPI locally

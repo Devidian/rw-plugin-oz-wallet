@@ -28,7 +28,6 @@ import de.omegazirkel.risingworld.tools.I18n;
 import de.omegazirkel.risingworld.tools.PlayerDatabaseHelper;
 import de.omegazirkel.risingworld.tools.PlayerDatabaseHelper.PlayerRecord;
 import de.omegazirkel.risingworld.tools.bridge.FactionBridge;
-import de.omegazirkel.risingworld.tools.ui.AssetManager;
 import de.omegazirkel.risingworld.tools.ui.AdvancedButton;
 import de.omegazirkel.risingworld.tools.ui.AdvancedButtonFactory;
 import de.omegazirkel.risingworld.tools.ui.BasePluginOverlayWithTabs;
@@ -107,6 +106,8 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
                     "factionTransactions".equals(activeWalletTab), () -> selectTab("factionTransactions"));
         }
         if (uiPlayer.isAdmin()) {
+            addTab(t().get("tc.wallet.tab.currencies", uiPlayer), 140, "currencies".equals(activeWalletTab),
+                    true, () -> selectTab("currencies"));
             addTab(t().get("tc.wallet.tab.admin.transactions", uiPlayer), 160, "adminTransactions".equals(activeWalletTab), true, () -> selectTab("adminTransactions"));
             addTab(t().get("tc.wallet.tab.global.balances", uiPlayer), 190, "globalBalances".equals(activeWalletTab), true, () -> selectTab("globalBalances"));
             addTab(t().get("tc.wallet.tab.top.balances", uiPlayer), 160, "topBalances".equals(activeWalletTab), true, () -> selectTab("topBalances"));
@@ -124,7 +125,8 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
     }
 
     private void showActiveTab() {
-        if ("transactions".equals(activeWalletTab)) showTransactions();
+        if ("currencies".equals(activeWalletTab) && uiPlayer.isAdmin()) showCurrencies();
+        else if ("transactions".equals(activeWalletTab)) showTransactions();
         else if ("factionBalances".equals(activeWalletTab)) showFactionBalances();
         else if ("factionTransactions".equals(activeWalletTab)) showFactionTransactions();
         else if ("factionAccounts".equals(activeWalletTab)) showFactionAccounts();
@@ -138,6 +140,32 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
     @Override
     protected void close() {
         PluginGUI.getInstance().closeWallet(uiPlayer);
+    }
+
+    private void showCurrencies() {
+        var result = service.listCurrencies();
+        if (!result.success) {
+            body.addChild(message(t().get("tc.wallet.err.database.unavailable", uiPlayer)));
+            return;
+        }
+        var create = actionButton(t().get("tc.wallet.currency.create", uiPlayer), () -> editCurrency(null));
+        create.setPosition(12, 8, false);
+        create.setSize(230, 36, false);
+        body.addChild(create);
+        body.addChild(CurrencySelector.tiles(uiPlayer, result.currencies.stream()
+                .filter(c -> Wallet.name.equals(c.getPluginIdentifier())).toList(), null, 52, this::editCurrency));
+    }
+
+    private void editCurrency(WalletCurrency original) {
+        if (uiPlayer.isAdmin() && uiPlayer.getAttribute("wallet.ui.overlay") == this) {
+            addChild(new CurrencyEditor(uiPlayer, plugin, original, this));
+        }
+    }
+
+    void finishEditing(CurrencyEditor editor) {
+        if (editor.getParent() != this) return;
+        removeChild(editor);
+        if (uiPlayer.getAttribute("wallet.ui.overlay") == this) rebuild();
     }
 
     private String factionAccountId() {
@@ -633,7 +661,7 @@ public class WalletOverlay extends BasePluginOverlayWithTabs {
         icon.setPivot(Pivot.UpperLeft);
         icon.setPosition(16, 18, false);
         icon.setSize(54, 54, false);
-        icon.style.backgroundImage.set(AssetManager.getIcon(uiPlayer, currency.getIconKey()));
+        icon.style.backgroundImage.set(CurrencyIcons.asset(uiPlayer, currency.getIconKey()));
         icon.style.backgroundImageScaleMode.set(ScaleMode.ScaleToFit);
         card.addChild(icon);
 

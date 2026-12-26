@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## [0.13.0] - 2026-12-26
+- Show up to six inventory currencies in three columns with large item icons, white in-slot amounts and exact tooltips.
+
+- Add a world currency registry, admin editor, validated custom icons and a shared selection overlay above the calling window. Preserve legacy balances and historical codes.
+
 ## [0.12.0] - 2026-12-19
 
 - Wallet joins the Tools inventory sidebar between Inspector and Merger. Its rows and theme stay unchanged.

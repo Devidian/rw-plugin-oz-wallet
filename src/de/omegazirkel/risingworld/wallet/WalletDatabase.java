@@ -12,7 +12,7 @@ import java.util.Optional;
 import de.omegazirkel.risingworld.Wallet;
 
 public class WalletDatabase {
-    private static final int SCHEMA_VERSION = 4;
+    private static final int SCHEMA_VERSION = 5;
 
     private final Connection connection;
 
@@ -33,6 +33,12 @@ public class WalletDatabase {
                         registered_at BIGINT NOT NULL,
                         is_default INTEGER NOT NULL DEFAULT 0
                     );
+                    """);
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS wallet_currency_references (
+                        identifier TEXT PRIMARY KEY REFERENCES wallet_currencies(identifier),
+                        migration_default INTEGER NOT NULL DEFAULT 0
+                    )
                     """);
             statement.execute("""
                     CREATE TABLE IF NOT EXISTS wallet_balances (
@@ -289,6 +295,75 @@ public class WalletDatabase {
             }
         }
         return balances;
+    }
+
+    interface FileUpdate { void save() throws java.io.IOException; }
+
+    boolean hasRegistry() throws SQLException {
+        return migrationDefault() != null;
+    }
+
+    private String migrationDefault() throws SQLException {
+        try (var query = connection.createStatement();
+                var rows = query.executeQuery("SELECT identifier FROM wallet_currency_references WHERE migration_default=1")) {
+            return rows.next() ? rows.getString(1) : null;
+        }
+    }
+
+    // References in other plugins can outlive that plugin, even when its database is offline.
+    public void retainCurrency(String code) throws SQLException {
+        try (var pin = connection.prepareStatement(
+                "INSERT OR IGNORE INTO wallet_currency_references(identifier) VALUES (?)")) {
+            pin.setString(1, code);
+            pin.executeUpdate();
+        }
+    }
+
+    String applyRegistry(String owner, List<CurrencyRegistry.Entry> entries, String remove,
+            String initial, FileUpdate publish) throws SQLException, java.io.IOException {
+        if (!connection.getAutoCommit()) throw new SQLException("Ledger busy");
+        connection.setAutoCommit(false);
+        try (var statement = connection.createStatement()) {
+            String baseline = migrationDefault();
+            for (var existing : listCurrencies()) {
+                String id = existing.getIdentifier();
+                if (baseline == null) retainCurrency(id);
+                boolean managed = owner.equals(existing.getPluginIdentifier());
+                boolean listed = entries.stream().anyMatch(e -> e.code().equals(id));
+                if (managed != listed && !id.equals(remove))
+                    throw new SQLException("Missing managed currency or registration conflict: " + id);
+            }
+            if (remove != null) {
+                try (var delete = connection.prepareStatement(
+                        "DELETE FROM wallet_currencies WHERE identifier=? AND source_plugin=?")) {
+                    delete.setString(1, remove);
+                    delete.setString(2, owner);
+                    if (delete.executeUpdate() != 1) throw new SQLException("Unknown currency");
+                }
+            }
+            statement.executeUpdate("UPDATE wallet_currencies SET is_default=0 WHERE is_default<>0");
+            for (var e : entries) {
+                upsertCurrency(e.code(), e.name(), e.icon(), owner, e.primary());
+                if (e.primary()) retainCurrency(e.code());
+            }
+            if (baseline == null) {
+                baseline = initial;
+                retainCurrency(initial);
+                try (var mark = connection.prepareStatement(
+                        "UPDATE wallet_currency_references SET migration_default=1 WHERE identifier=?")) {
+                    mark.setString(1, initial);
+                    mark.executeUpdate();
+                }
+            }
+            publish.save();
+            connection.commit();
+            return baseline;
+        } catch (SQLException | java.io.IOException | RuntimeException ex) {
+            connection.rollback();
+            throw ex;
+        } finally {
+            connection.setAutoCommit(true);
+        }
     }
 
     public WalletCurrency upsertCurrency(

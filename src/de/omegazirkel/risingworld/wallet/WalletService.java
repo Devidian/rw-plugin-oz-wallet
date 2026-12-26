@@ -461,6 +461,13 @@ public class WalletService {
         }
     }
 
+    public WalletCurrency refreshDefault() throws SQLException {
+        defaultCurrency = database.listCurrencies().stream().filter(WalletCurrency::isDefaultCurrency)
+                .findFirst().orElseThrow(() -> new SQLException("No default currency"));
+        defaultCurrencyIdentifier = defaultCurrency.getIdentifier();
+        return defaultCurrency;
+    }
+
     public String defaultCurrencyIdentifier() {
         return defaultCurrencyIdentifier;
     }

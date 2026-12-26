@@ -1,9 +1,6 @@
 package de.omegazirkel.risingworld.wallet;
 
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Properties;
@@ -19,9 +16,8 @@ public class PluginSettings {
     private static PluginSettings instance = null;
     private static Wallet plugin;
 
-    public String defaultCurrencyIdentifier = "OZC";
-    public String defaultCurrencyName = "Omega Zirkel Coin";
-    public String defaultCurrencyIcon = "coin-omega-gold";
+    // Compatibility projection populated only after registry validation.
+    public String defaultCurrencyIdentifier, defaultCurrencyName, defaultCurrencyIcon;
     public String walletCommand = "wallet";
     public boolean enableWelcomeMessage = false;
     public boolean welcomeBonusEnabled = true;
@@ -57,7 +53,6 @@ public class PluginSettings {
 
     public void initSettings(String filePath) {
         Path settingsFile = Paths.get(filePath);
-        Path defaultSettingsFile = settingsFile.resolveSibling("settings.default.json");
         try {
             JsonSettingsFile.prepareWorldSettings(settingsFile);
             Properties settings = loadSettings(settingsFile);
@@ -65,9 +60,6 @@ public class PluginSettings {
                 logger().warn("No JSON settings files found. Using default values.");
             }
 
-            defaultCurrencyIdentifier = settings.getProperty("defaultCurrency.identifier", defaultCurrencyIdentifier);
-            defaultCurrencyName = settings.getProperty("defaultCurrency.name", defaultCurrencyName);
-            defaultCurrencyIcon = settings.getProperty("defaultCurrency.icon", defaultCurrencyIcon);
             walletCommand = settings.getProperty("walletCommand", walletCommand);
             enableWelcomeMessage = settings.getProperty("sendPluginWelcome", "false").contentEquals("true");
             welcomeBonusEnabled = settings.getProperty("welcomeBonus.enabled", "true").contentEquals("true");
@@ -110,10 +102,9 @@ public class PluginSettings {
             auditLanguage = configuredAuditLanguage.equals("de") ? "de" : "en";
 
             logger().info(plugin.getName() + " Plugin settings loaded");
-            logger().info("Default currency is " + defaultCurrencyIdentifier + " (" + defaultCurrencyName + ")");
             logger().info("Wallet command is /" + walletCommand);
             logger().info("Welcome bonus is " + (welcomeBonusEnabled ? "enabled" : "disabled")
-                    + " with amount " + welcomeBonusAmount + " " + defaultCurrencyIdentifier);
+                    + " with amount " + welcomeBonusAmount);
             logger().info("Audit log limit is " + (auditLogLimit == 0 ? "unlimited" : auditLogLimit));
         } catch (IOException ex) {
             logger().error("IOException on initSettings: " + ex.getMessage());
@@ -131,13 +122,6 @@ public class PluginSettings {
                         "wallet", AdminSettingsType.STRING),
                 entry("sendPluginWelcome", "Welcome message", "Shows a short wallet message when a player joins.",
                         enableWelcomeMessage, "false", AdminSettingsType.BOOLEAN),
-                AdminSettingsEntry.group("currency", "Default currency", "Default Wallet currency registration."),
-                entry("defaultCurrency.identifier", "Currency identifier", "Identifier for the default Wallet currency.",
-                        defaultCurrencyIdentifier, "OZC", AdminSettingsType.STRING),
-                entry("defaultCurrency.name", "Currency name", "Display name for the default Wallet currency.",
-                        defaultCurrencyName, "Omega Zirkel Coin", AdminSettingsType.STRING),
-                entry("defaultCurrency.icon", "Currency icon", "Asset icon used for the default Wallet currency.",
-                        defaultCurrencyIcon, "coin-omega-gold", AdminSettingsType.STRING),
                 AdminSettingsEntry.group("welcomeBonus", "Welcome bonus", "First-join Wallet bonus behavior."),
                 entry("welcomeBonus.enabled", "Welcome bonus", "Enables the first-join welcome bonus.",
                         welcomeBonusEnabled, "true", AdminSettingsType.BOOLEAN),
@@ -174,7 +158,7 @@ public class PluginSettings {
                 newValue -> SettingsFileEditor.writeValue(settingsPath(), key, newValue));
     }
 
-    private Path settingsPath() {
+    public Path settingsPath() {
         return JsonSettingsFile.worldSettingsFile(plugin.getPath() != null ? plugin.getPath() : ".");
     }
 

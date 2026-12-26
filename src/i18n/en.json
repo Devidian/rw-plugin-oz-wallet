@@ -110,6 +110,24 @@
       },
       "back": "Back",
       "close": "Close",
+      "currency": {
+        "create": "New currency",
+        "edit": "Edit currency",
+        "select": "Select currency",
+        "dynamic": "Default currency (dynamic)",
+        "code": "Code",
+        "name": "Name",
+        "makeDefault": "Set as default",
+        "upload": "Upload icon",
+        "limits": "PNG or JPEG, up to 512 × 512 pixels and 5 MB.",
+        "ready": "Icon ready. Save to apply.",
+        "invalidIcon": "Upload failed. Choose a valid PNG or JPEG up to 512 × 512 pixels and 5 MB.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "confirm": "Delete PH_CODE?",
+        "failed": "Unable to save. Check the code, name and existing references."
+      },
       "reverse": {
         "title": "Reverse transaction",
         "confirm": "Create a compensating transaction for #PH_TRANSACTION? The original entry remains unchanged.",
@@ -187,6 +205,7 @@
         "transactions": "Transactions"
       },
       "tab": {
+        "currencies": "Currencies",
         "admin": {
           "transactions": "Audit log"
         },

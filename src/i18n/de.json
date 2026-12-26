@@ -110,6 +110,24 @@
       },
       "back": "Zurück",
       "close": "Schließen",
+      "currency": {
+        "create": "Neue Währung",
+        "edit": "Währung bearbeiten",
+        "select": "Währung auswählen",
+        "dynamic": "Standardwährung (dynamisch)",
+        "code": "Kürzel",
+        "name": "Name",
+        "makeDefault": "Als Standard festlegen",
+        "upload": "Icon hochladen",
+        "limits": "PNG oder JPEG, maximal 512 × 512 Pixel und 5 MB.",
+        "ready": "Icon bereit. Zum Übernehmen speichern.",
+        "invalidIcon": "Upload fehlgeschlagen. Wähle eine gültige PNG- oder JPEG-Datei mit maximal 512 × 512 Pixeln und 5 MB.",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "delete": "Löschen",
+        "confirm": "PH_CODE löschen?",
+        "failed": "Speichern fehlgeschlagen. Prüfe Kürzel, Namen und bestehende Verweise."
+      },
       "reverse": {
         "title": "Transaktion rückgängig machen",
         "confirm": "Gegentransaktion für #PH_TRANSACTION erstellen? Der ursprüngliche Eintrag bleibt unverändert.",
@@ -187,6 +205,7 @@
         "transactions": "Transaktionen"
       },
       "tab": {
+        "currencies": "Währungen",
         "admin": {
           "transactions": "Audit-Log"
         },

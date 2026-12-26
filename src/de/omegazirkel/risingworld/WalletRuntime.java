@@ -1,6 +1,9 @@
 package de.omegazirkel.risingworld;
 
 import java.nio.file.Path;
+import de.omegazirkel.risingworld.wallet.CurrencyRegistry;
+import de.omegazirkel.risingworld.wallet.ui.CurrencyIcons;
+import de.omegazirkel.risingworld.wallet.ui.CurrencySelector;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Comparator;
@@ -59,6 +62,8 @@ class WalletRuntime extends Plugin {
     private static PluginSettings s = null;
     private static PluginGUI gui;
     private static WalletService walletService;
+    private CurrencyRegistry registry;
+    private WalletDatabase database;
     private static PlayerSettings playerSettings;
     private static Connection sqliteCon;
     private static String worldSystemAccountId;
@@ -76,19 +81,17 @@ class WalletRuntime extends Plugin {
         name = this.getDescription("name");
         s = PluginSettings.getInstance((Wallet) this);
         t = I18n.getInstance(this);
-        s.initSettings();
-
         try {
+            // Validate before the generic settings loader can recover a damaged legacy file to defaults.
+            de.omegazirkel.risingworld.tools.settings.JsonSettingsFile.loadFlat(s.settingsPath());
+            s.initSettings();
             sqliteCon = SQLiteConnectionFactory.open(this);
-            WalletDatabase database = new WalletDatabase(sqliteCon);
+            database = new WalletDatabase(sqliteCon);
             playerSettings = new PlayerSettings(sqliteCon);
+            registry = new CurrencyRegistry(database, name, s.settingsPath(),
+                    key -> !key.startsWith("wallet-custom-") || CurrencyIcons.isValid((Wallet) this, key));
             walletService = new WalletService(database);
-            walletService.registerCurrency(
-                    s.defaultCurrencyIdentifier,
-                    s.defaultCurrencyName,
-                    s.defaultCurrencyIcon,
-                    name,
-                    true);
+            projectDefault();
             String worldName = Server.getOption("World_Name");
             if (worldName == null || worldName.isBlank()) worldName = "world";
             worldSystemAccountId = "world::" + worldName.trim();
@@ -111,9 +114,11 @@ class WalletRuntime extends Plugin {
                 worldTreasuryMonitoring = true;
                 queueWorldTreasuryCheck(treasury);
             }
-        } catch (SQLException ex) {
-            logger().error("Failed to initialize wallet database: " + ex.getMessage());
-            ex.printStackTrace();
+        } catch (SQLException | java.io.IOException | RuntimeException ex) {
+            walletService = null;
+            registry = null;
+            logger().error("Wallet unavailable. Check currency configuration and database: " + ex.getMessage());
+            return;
         }
 
         gui = PluginGUI.getInstance((Wallet) this, walletService);
@@ -168,6 +173,8 @@ class WalletRuntime extends Plugin {
 
     @Override
     public void onDisable() {
+        walletService = null;
+        registry = null;
         worldTreasuryMonitoring = false;
         Runnable removeListener = removeHudThemeListener;
         removeHudThemeListener = null;
@@ -178,6 +185,8 @@ class WalletRuntime extends Plugin {
             PluginInfoStatusProviders.unregisterProvider(name);
         }
         for (Player player : Server.getAllPlayers()) {
+            CurrencySelector.close(player);
+            if (gui != null) gui.closeWallet(player);
             removeWalletHud(player);
         }
 
@@ -193,12 +202,6 @@ class WalletRuntime extends Plugin {
     public void onSettingsChanged(Path settingsPath) {
         s.initSettings(settingsPath.toString());
         if (walletService != null) {
-            walletService.registerCurrency(
-                    s.defaultCurrencyIdentifier,
-                    s.defaultCurrencyName,
-                    s.defaultCurrencyIcon,
-                    name,
-                    true);
             refreshAllWalletHuds();
         }
     }
@@ -288,6 +291,8 @@ class WalletRuntime extends Plugin {
     }
 
     public void onPlayerDisconnectEvent(PlayerDisconnectEvent event) {
+        CurrencySelector.close(event.getPlayer());
+        if (gui != null) gui.closeWallet(event.getPlayer());
         removeWalletHud(event.getPlayer());
     }
 
@@ -341,6 +346,9 @@ class WalletRuntime extends Plugin {
             return WalletCurrencyResult.failure(
                     de.omegazirkel.risingworld.wallet.WalletErrorCode.DATABASE_ERROR,
                     "Wallet database is not available.");
+        }
+        if (WalletRuntime.name.equals(pluginIdentifier == null ? null : pluginIdentifier.trim())) {
+            return WalletCurrencyResult.failure(WalletErrorCode.INVALID_ARGUMENT, "Use currency administration.");
         }
         WalletCurrencyResult result = walletService.registerCurrency(currencyIdentifier, name, icon, pluginIdentifier);
         if (result.success) {
@@ -415,12 +423,71 @@ class WalletRuntime extends Plugin {
         return walletService.balance(playerDbId, currencyIdentifier);
     }
 
+    private void projectDefault() throws SQLException {
+        var currency = walletService.refreshDefault();
+        s.defaultCurrencyIdentifier = currency.getIdentifier();
+        s.defaultCurrencyName = currency.getName();
+        s.defaultCurrencyIcon = currency.getIconKey();
+    }
+
     public String defaultCurrencyIdentifier() {
-        if (walletService == null) {
-            return s.defaultCurrencyIdentifier;
+        return walletService == null ? "" : walletService.defaultCurrencyIdentifier();
+    }
+
+    public String migrationCurrencyIdentifier() {
+        return registry == null ? null : registry.baseline();
+    }
+
+    /** A resolved identifier may now be stored in a listing, quote or other external record. */
+    public synchronized String resolveCurrency(String requested) {
+        if (registry == null || walletService == null) return null;
+        String code = WalletService.normalizeCurrencyIdentifier(requested);
+        if (code == null) return defaultCurrencyIdentifier();
+        try {
+            if (database.findCurrency(code).isEmpty()) return null;
+            database.retainCurrency(code);
+            return code;
+        } catch (SQLException ex) {
+            logger().warn("Cannot resolve currency: " + ex.getMessage());
+            return null;
         }
-        String identifier = walletService.defaultCurrencyIdentifier();
-        return identifier == null ? s.defaultCurrencyIdentifier : identifier;
+    }
+
+    public boolean selectCurrency(Player player, String current, boolean allowDefault,
+            java.util.function.Consumer<String> selected, Runnable cancelled) {
+        if (registry == null || selected == null) return false;
+        return CurrencySelector.open(player, current, allowDefault, code -> {
+            if (resolveCurrency(code) == null) {
+                if (cancelled != null) cancelled.run();
+                return;
+            }
+            selected.accept(code);
+        }, cancelled);
+    }
+
+    public boolean saveCurrency(Player player, String original, String code, String label, String icon, boolean primary) {
+        if (code == null || label == null || icon == null || label.isBlank() || label.length() > 100
+                || (!PluginGUI.builtInIcons.contains(icon) && !CurrencyIcons.isValid((Wallet) this, icon))) return false;
+        return changeCurrency(player, original, code, label, icon, primary);
+    }
+
+    public boolean deleteCurrency(Player player, String code) {
+        return code != null && changeCurrency(player, code, null, null, null, false);
+    }
+
+    private synchronized boolean changeCurrency(Player player, String original, String code,
+            String label, String icon, boolean primary) {
+        if (player == null || !player.isConnected() || !player.isAdmin() || registry == null) return false;
+        try {
+            registry.edit(original, code, label, icon, primary);
+            projectDefault();
+        } catch (SQLException | java.io.IOException | RuntimeException ex) {
+            logger().warn("Currency update rejected: " + ex.getMessage());
+            return false;
+        }
+        if (icon != null) CurrencyIcons.load((Wallet) this, icon);
+        refreshAllWalletHuds();
+        return true;
     }
 
     /** Language selected by administrators for system-account audit reasons. */
@@ -641,7 +708,7 @@ class WalletRuntime extends Plugin {
                     .sorted(Comparator.comparingLong(WalletBalance::getBalance).reversed()
                             .thenComparing(balance -> !balance.getCurrency().isDefaultCurrency())
                             .thenComparing(balance -> balance.getCurrency().getIdentifier()))
-                    .limit(5)
+                    .limit(WalletCurrencyHud.MAX_CURRENCIES)
                     .toList();
         } catch (SQLException ex) {
             logger().warn("Could not load wallet HUD balances for player " + player.getDbID() + ": "

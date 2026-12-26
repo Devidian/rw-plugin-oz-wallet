@@ -1,0 +1,7 @@
+{
+  "currencies": [
+    {"code": "OZGC", "name": "Omega Zirkel Gold Coin", "icon": "coin-omega-gold"},
+    {"code": "OZSC", "name": "Omega Zirkel Silver Coin", "icon": "coin-omega-silver"},
+    {"code": "RWC", "name": "Rising World Coin", "icon": "coin-default", "default": true}
+  ]
+}

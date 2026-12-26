@@ -1,6 +1,6 @@
 # OZ - Wallet
 
-The inventory HUD joins the shared sidebar when available and retains its previous position with older Tools builds. Install OZ Tools 0.39.0 or later for the shared sidebar.
+The inventory HUD uses the shared InventorySidebar and ItemSlot from OZ Tools 0.45.0 or later.
 
 Wallet inventory and overview adopt OZ Tools UI themes. The inventory wallet updates for connected players when the theme changes. Theme colors require OZ Tools 0.34.0 or later. Older Tools versions retain the existing appearance.
 
@@ -31,9 +31,6 @@ The admin audit-language setting offers localized German and English choices.
 The plugin copies `settings.default.json` to `settings.<world>.json` on first run.
 
 ```properties
-defaultCurrency.identifier=OZC
-defaultCurrency.name=Omega Zirkel Coin
-defaultCurrency.icon=coin-omega-gold
 walletCommand=wallet
 sendPluginWelcome=false
 welcomeBonus.enabled=true
@@ -44,7 +41,7 @@ logLevel=ALL
 
 The standalone wallet UI also appears in the OZ Tools radial plugin menu. Balances are shown as currency cards with their icon, amount, source plugin, and default-currency marker; transaction history remains in a table for scanning recent activity. Transaction timestamps are rendered as GMT in the wallet table. Admin players also see admin-only tabs for the latest global transactions, total world balances grouped by currency, and the top 20 positive standard-currency player balances. The top list resolves names through the shared player lookup helper and falls back to database ids for unknown players. `auditLogLimit` controls how many global audit-log rows are shown to admins; the default is `50`, and `0` disables the limit.
 
-Player-specific settings are stored through `rw-plugin-oz-tools` player settings. The existing `showWalletHud` key defaults to `true` for compatibility and is exposed in the OZ Tools player plugin settings overlay as an inventory wallet toggle. When enabled, the player sees a compact `Geldbörse` / `Wallet` side panel in the inventory with up to five currencies sorted by descending balance; it updates after successful wallet bookings, currency registration, or settings reload and is removed immediately when the player disables the setting.
+Player-specific settings are stored through `rw-plugin-oz-tools` player settings. The existing `showWalletHud` key defaults to `true` for compatibility and is exposed in the OZ Tools player plugin settings overlay as an inventory wallet toggle. When enabled, the player sees a compact `Geldbörse` / `Wallet` side panel in the inventory with up to six currencies sorted by descending balance in two rows of three. Amounts above 10,000 use compact units. Amounts appear in white inside the bottom-right corner of each 72 × 72 slot. Hover over the slot for the bold, underlined currency name above the exact balance and code. The panel updates after successful wallet bookings, currency registration, or settings reload and is removed immediately when the player disables the setting.
 
 `welcomeBonus.enabled` controls the one-time welcome bonus for new players. When enabled, the first spawn without the internal `oz.wallet.welcomeBonusClaimed` player setting deposits `welcomeBonus.amount` in the current default currency and then stores the claim flag through `rw-plugin-oz-tools` player settings. Set `welcomeBonus.enabled=false` to disable the bonus without setting claim flags. Amounts of `0`, negative values, or invalid numbers do not grant a bonus and leave the claim flag unset for a later valid configuration.
 
@@ -353,3 +350,15 @@ package; ZIP assembly also excludes stale legacy settings and translations.
 
 Player ledger reversal looks up the original row by transaction ID and retains the existing audit reason.
 The player ledger dialog reports repeat reversals in German and English.
+
+## World currencies
+
+Install matching OZ Tools with the currency bridge, then Wallet and all trading consumers before reopening trade. Back up the world settings, currency files, currency-icons directory and economy databases as a consistent set. Roll back together before accepting new trades.
+
+Fresh worlds copy the definitions from `currency.default.json` into `currency.<world>.json` with RWC as default, plus OZGC and OZSC. Existing worlds retain their legacy currency and any plugin registrations. Wallet removes the old settings section only after validating and storing the registry. The original default stays available through `migrationCurrencyIdentifier()` for older contracts with blank identifiers. Earlier changes to those contracts cannot be reconstructed.
+
+Use the administrator Currencies tab to create or edit managed currencies. PNG and JPEG uploads are limited to 512 × 512 pixels and 5 MiB, subject to server upload limits. The editor stores a normalized PNG under a generated key. External registrations such as GPS tokens remain owned by their plugin. Use the editor to remove unused codes. Previous defaults, imported codes, ledger references and identifiers returned to other plugins are protected indefinitely, including when a consumer is offline.
+
+Each entry in the currencies array requires a unique uppercase code, name and icon. Exactly one entry needs a true default flag. A change affects future default payments, welcome bonuses and capital grants. Existing amounts retain their currency. Reload plugins after manual edits. Invalid or missing managed definitions block startup. Restore the last valid world file before retrying.
+
+Use WalletBridge.listCurrencies() for discovery and WalletBridge.selectCurrency() for the shared picker. The picker overlays the calling window without taking space in its layout. An empty selection follows the default. Cancellation leaves the assignment unchanged. Resolve once via WalletBridge.resolveCurrency(), reject null, and store the result with the obligation.

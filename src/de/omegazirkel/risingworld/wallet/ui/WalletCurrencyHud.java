@@ -1,35 +1,30 @@
 package de.omegazirkel.risingworld.wallet.ui;
 
-import java.util.ArrayList;
 import java.util.List;
 
-import de.omegazirkel.risingworld.tools.ui.AssetManager;
+import de.omegazirkel.risingworld.OZTools;
+import de.omegazirkel.risingworld.tools.ui.ItemSlot;
 import de.omegazirkel.risingworld.tools.ui.OZUIElement;
 import de.omegazirkel.risingworld.wallet.WalletBalance;
 import de.omegazirkel.risingworld.wallet.WalletCurrency;
 import net.risingworld.api.objects.Player;
 import net.risingworld.api.ui.UILabel;
-import net.risingworld.api.ui.UIScrollView;
-import net.risingworld.api.ui.UIScrollView.ScrollViewMode;
-import net.risingworld.api.ui.UIScrollView.ScrollerVisibility;
 import net.risingworld.api.ui.style.Font;
 import net.risingworld.api.ui.style.Pivot;
-import net.risingworld.api.ui.style.Position;
-import net.risingworld.api.ui.style.ScaleMode;
 import net.risingworld.api.ui.style.TextAnchor;
 import net.risingworld.api.ui.style.Unit;
 
 public class WalletCurrencyHud extends OZUIElement {
     public static final String ATTRIBUTE_KEY = "wallet.ui.currencyHud";
+    private static final int COLUMNS = 3;
+    public static final int MAX_CURRENCIES = COLUMNS * 2;
+    private static final int CELL_WIDTH = 88;
+    private static final int ROW_HEIGHT = 84;
+    private static final int ICON_SIZE = 72;
+    private static final String[] SUFFIXES = {"", "k", "M", "G", "T", "P", "E"};
 
-    private static final float ROW_HEIGHT = 66f;
-    private static final float ICON_SIZE = 28f;
-
-    private final OZUIElement rows;
-    private final UIScrollView scrollView;
+    private final OZUIElement grid = new OZUIElement();
     private final UILabel title;
-    private final List<UILabel> amounts = new ArrayList<>();
-    private final List<UILabel> names = new ArrayList<>();
     private final Player player;
 
     public WalletCurrencyHud(Player player, String titleText, List<WalletBalance> balances) {
@@ -41,32 +36,17 @@ public class WalletCurrencyHud extends OZUIElement {
         title = new UILabel(titleText);
         title.setPivot(Pivot.UpperLeft);
         title.setPosition(18, 12, false);
-        title.style.width.set(244, Unit.Pixel);
-        title.style.height.set(26, Unit.Pixel);
+        title.setSize(244, 26, false);
         title.setFont(Font.DefaultBold);
         title.setFontSize(20);
         title.setTextAlign(TextAnchor.MiddleLeft);
         title.setTextWrap(false);
         addChild(title);
 
-        scrollView = new UIScrollView(ScrollViewMode.Vertical);
-        scrollView.setPivot(Pivot.UpperLeft);
-        scrollView.setPosition(14, 48, false);
-        scrollView.style.width.set(252, Unit.Pixel);
-        scrollView.style.height.set(212, Unit.Pixel);
-        scrollView.setHorizontalScrollerVisibility(ScrollerVisibility.Hidden);
-        scrollView.setVerticalScrollerVisibility(ScrollerVisibility.Hidden);
-        scrollView.setMouseWheelScrollSize(24);
-        scrollView.setBorder(1);
-        addChild(scrollView);
-
-        rows = new OZUIElement();
-        rows.setPivot(Pivot.UpperLeft);
-        rows.setAbsolute();
-        rows.style.width.set(236, Unit.Pixel);
-        rows.style.height.set(100, Unit.Percent);
-        scrollView.addChild(rows);
-
+        grid.setPivot(Pivot.UpperLeft);
+        grid.setAbsolute();
+        grid.setPosition(16, 44, false);
+        addChild(grid);
         update(balances);
     }
 
@@ -74,41 +54,40 @@ public class WalletCurrencyHud extends OZUIElement {
         return WalletTheme.registerChangeListener(listener);
     }
 
-    /** Updates an attached HUD in place, preserving its rows and scroll position. */
     public void refreshTheme() {
         WalletTheme.applyBackground(this, "wallet.hud.background", 0x000000BC);
         setBorderColor(WalletTheme.color("wallet.hud.border", 0xF2BF3F6B));
         title.setFontColor(WalletTheme.color("wallet.hud.title", 0xFFFFFFFF));
-        WalletTheme.applyBackground(scrollView, "wallet.hud.contentBackground", 0x1414148C);
-        scrollView.setBorderColor(WalletTheme.color("wallet.hud.contentBorder", 0xF2BF3F47));
-
-        int amountColor = WalletTheme.color("wallet.hud.amount", 0xF5D36AFF);
-        int nameColor = WalletTheme.color("wallet.hud.secondary", 0xD8D8D8FF);
-        amounts.forEach(label -> label.setFontColor(amountColor));
-        names.forEach(label -> label.setFontColor(nameColor));
+        // ItemSlot owns its frame and texture. Applying a theme background here clears the icon.
     }
 
     public void update(List<WalletBalance> balances) {
-        rows.removeAllChilds();
-        amounts.clear();
-        names.clear();
-        int visibleRows = balances == null || balances.isEmpty() ? 1 : Math.min(balances.size(), 8);
-        float contentHeight = visibleRows * ROW_HEIGHT;
-        int totalRows = balances == null || balances.isEmpty() ? 1 : balances.size();
-        style.height.set(66 + contentHeight, Unit.Pixel);
-        scrollView.style.height.set(contentHeight, Unit.Pixel);
-        rows.style.height.set(totalRows * ROW_HEIGHT, Unit.Pixel);
-        if (balances == null || balances.isEmpty()) {
-            rows.addChild(emptyRow());
+        grid.removeAllChilds();
+        int count = balances == null ? 0 : Math.min(MAX_CURRENCIES, balances.size());
+        int height = count == 0 ? 24 : Math.ceilDiv(count, COLUMNS) * ROW_HEIGHT;
+        style.height.set(54 + height, Unit.Pixel);
+        grid.setSize(CELL_WIDTH * (COLUMNS - 1) + ICON_SIZE, height, false);
+        if (count == 0) {
+            UILabel empty = new UILabel("-");
+            empty.setSize(100, 100, true);
+            empty.setTextAlign(TextAnchor.MiddleLeft);
+            grid.addChild(empty);
         } else {
-            int index = 0;
-            for (WalletBalance balance : balances) {
-                rows.addChild(balanceRow(balance, index++));
+            boolean german = "de".equalsIgnoreCase(OZTools.getPlayerLanguage(player));
+            for (int i = 0; i < count; i++) {
+                WalletBalance balance = balances.get(i);
+                int x = i % COLUMNS * CELL_WIDTH;
+                int y = i / COLUMNS * ROW_HEIGHT;
+                ItemSlot slot = new ItemSlot(ICON_SIZE, ICON_SIZE);
+                slot.setPivot(Pivot.UpperLeft);
+                slot.setPosition(x, y, false);
+                grid.addChild(slot);
+                slot.showCustom(CurrencyIcons.asset(player, balance.getCurrency().getIconKey()),
+                        compactAmount(balance.getBalance(), german), tooltip(balance));
             }
         }
         updateStyle();
-        scrollView.updateStyle();
-        rows.updateStyle();
+        grid.updateStyle();
         refreshTheme();
     }
 
@@ -116,67 +95,22 @@ public class WalletCurrencyHud extends OZUIElement {
         update(List.of(new WalletBalance(0, currency, amount, 0L)));
     }
 
-    private OZUIElement balanceRow(WalletBalance balance, int index) {
+    static String tooltip(WalletBalance balance) {
         WalletCurrency currency = balance.getCurrency();
-        OZUIElement row = new OZUIElement();
-        row.setPivot(Pivot.UpperLeft);
-        row.setAbsolute();
-        row.style.left.set(0, Unit.Pixel);
-        row.style.top.set(index * ROW_HEIGHT, Unit.Pixel);
-        row.style.width.set(100, Unit.Percent);
-        row.style.height.set(ROW_HEIGHT, Unit.Pixel);
-
-        OZUIElement icon = new OZUIElement();
-        icon.setPivot(Pivot.UpperLeft);
-        icon.style.position.set(Position.Absolute);
-        icon.style.left.set(10, Unit.Pixel);
-        icon.style.top.set(7, Unit.Pixel);
-        icon.style.width.set(ICON_SIZE, Unit.Pixel);
-        icon.style.height.set(ICON_SIZE, Unit.Pixel);
-        icon.style.backgroundImage.set(AssetManager.getIcon(player, currency.getIconKey()));
-        icon.style.backgroundImageScaleMode.set(ScaleMode.ScaleToFit);
-        row.addChild(icon);
-
-        UILabel amountLabel = new UILabel(balance.getBalance() + " " + currency.getIdentifier());
-        amountLabel.setPivot(Pivot.UpperLeft);
-        amountLabel.style.position.set(Position.Absolute);
-        amountLabel.style.left.set(48, Unit.Pixel);
-        amountLabel.style.top.set(4, Unit.Pixel);
-        amountLabel.style.width.set(188, Unit.Pixel);
-        amountLabel.style.height.set(22, Unit.Pixel);
-        amountLabel.setFont(Font.DefaultBold);
-        amountLabel.setFontSize(17);
-        amounts.add(amountLabel);
-        amountLabel.setTextAlign(TextAnchor.MiddleLeft);
-        amountLabel.setTextWrap(false);
-        row.addChild(amountLabel);
-
-        UILabel nameLabel = new UILabel(currency.getName());
-        nameLabel.setPivot(Pivot.UpperLeft);
-        nameLabel.style.position.set(Position.Absolute);
-        nameLabel.style.left.set(49, Unit.Pixel);
-        nameLabel.style.top.set(25, Unit.Pixel);
-        nameLabel.style.width.set(188, Unit.Pixel);
-        nameLabel.style.height.set(15, Unit.Pixel);
-        nameLabel.setFont(Font.Default);
-        nameLabel.setFontSize(11);
-        names.add(nameLabel);
-        nameLabel.setTextAlign(TextAnchor.MiddleLeft);
-        nameLabel.setTextWrap(false);
-        row.addChild(nameLabel);
-
-        return row;
+        return "<b><u>" + currency.getName() + "</u></b>\n"
+                + balance.getBalance() + " " + currency.getIdentifier();
     }
 
-    private UILabel emptyRow() {
-        UILabel label = new UILabel("-");
-        label.setPivot(Pivot.UpperLeft);
-        label.style.width.set(100, Unit.Percent);
-        label.style.height.set(30, Unit.Pixel);
-        label.setFont(Font.Default);
-        label.setFontSize(16);
-        names.add(label);
-        label.setTextAlign(TextAnchor.MiddleLeft);
-        return label;
+    // Truncate the preview so it never promises more than the available balance.
+    static String compactAmount(long amount, boolean german) {
+        if (amount <= 10_000) return Long.toString(amount);
+        int unit = 0;
+        long divisor = 1;
+        while (amount / divisor >= 1000) {
+            divisor *= 1000;
+            unit++;
+        }
+        long tenth = amount % divisor / (divisor / 10);
+        return (amount / divisor) + (tenth == 0 ? "" : (german ? "," : ".") + tenth) + SUFFIXES[unit];
     }
 }

@@ -17,6 +17,7 @@ import de.omegazirkel.risingworld.tools.PlayerDatabaseHelper;
 import de.omegazirkel.risingworld.tools.PlayerDatabaseHelper.PlayerRecord;
 import de.omegazirkel.risingworld.tools.ui.AssetManager;
 import de.omegazirkel.risingworld.wallet.ui.WalletOverlay;
+import de.omegazirkel.risingworld.wallet.ui.CurrencyIcons;
 import de.omegazirkel.risingworld.tools.ui.OZUIElement;
 import de.omegazirkel.risingworld.tools.ui.table.TableCell;
 import de.omegazirkel.risingworld.tools.ui.table.TableRow;
@@ -62,6 +63,12 @@ public class PluginGUI {
             }
         }
 
+        var currencies = service.listCurrencies();
+        if (currencies.success) {
+            for (var currency : currencies.currencies) {
+                CurrencyIcons.load(p, currency.getIconKey());
+            }
+        }
         PluginGUI gui = getInstance();
         gui.plugin = p;
         gui.service = service;
@@ -75,14 +82,17 @@ public class PluginGUI {
         return instance;
     }
 
+    public WalletCurrenciesResult currencies() {
+        return plugin == null || service == null ? WalletCurrenciesResult.failure(
+                WalletErrorCode.DATABASE_ERROR, "Wallet unavailable") : plugin.listCurrencies();
+    }
+
     public void openWallet(Player player) {
         if (plugin == null || service == null) {
             player.sendTextMessage(t().get("tc.wallet.err.database.unavailable", player));
             return;
         }
-        if (player.hasAttribute(OVERLAY_ATTRIBUTE)) {
-            player.deleteAttribute(OVERLAY_ATTRIBUTE);
-        }
+        closeWallet(player);
         WalletOverlay overlay = new WalletOverlay(player, plugin, service);
         player.addUIElement(overlay, UITarget.Modal);
         player.setAttribute(OVERLAY_ATTRIBUTE, overlay);

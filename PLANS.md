@@ -1,5 +1,7 @@
 # PLANS.md
 
+- [ ] Verify the three-column inventory grid, second row, exact tooltips and sidebar placement in game.
+- [ ] Verify currency administration, image upload and cross-plugin selection without shifting the calling window in game.
 - [x] Shared inventory UI accepted on Development on 2026-12-19.
 
 - [x] Apply optional OZ Tools UI theme colors to wallet UI.
