@@ -1,0 +1,1 @@
+- Commerce balances use wrapping ItemSlot rows for the viewer and an optional mirrored system account. Wallet refreshes open views after successful transfers. Custom names use the configured text unless translated under tc.commerce.names.

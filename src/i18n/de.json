@@ -1,5 +1,13 @@
 {
   "tc": {
+    "commerce": {
+      "balance": "Dein Kontostand",
+      "names": {
+        "Omega Zirkel Gold Coin": "Omega Zirkel Goldmünze",
+        "Omega Zirkel Silver Coin": "Omega Zirkel Silbermünze",
+        "Rising World Coin": "Rising World Münze"
+      }
+    },
     "tooltip": {
       "previous_page": "Vorherige Seite",
       "next_page": "Nächste Seite"

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Commerce balances use wrapping ItemSlot rows for the viewer and an optional mirrored system account. Wallet refreshes open views after successful transfers. Custom names use the configured text unless translated under tc.commerce.names.
+
 ## [0.13.0] - 2026-12-26
 - Show up to six inventory currencies in three columns with large item icons, white in-slot amounts and exact tooltips.
 

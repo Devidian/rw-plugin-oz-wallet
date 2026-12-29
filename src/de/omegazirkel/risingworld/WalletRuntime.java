@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Comparator;
 import java.util.List;
+import net.risingworld.api.ui.UIElement;
 
 import de.omegazirkel.risingworld.tools.Colors;
 import de.omegazirkel.risingworld.tools.I18n;
@@ -40,6 +41,7 @@ import de.omegazirkel.risingworld.wallet.SystemAccountResult;
 import de.omegazirkel.risingworld.wallet.SystemAccountsResult;
 import de.omegazirkel.risingworld.wallet.SystemAccountTransactionsResult;
 import de.omegazirkel.risingworld.wallet.ui.WalletCurrencyHud;
+import de.omegazirkel.risingworld.wallet.ui.CommerceBalances;
 import de.omegazirkel.risingworld.wallet.ui.WalletPlayerPluginData;
 import de.omegazirkel.risingworld.wallet.ui.WalletPlayerPluginSettings;
 import de.omegazirkel.risingworld.tools.privacy.PlayerErasureService;
@@ -174,6 +176,7 @@ class WalletRuntime extends Plugin {
     @Override
     public void onDisable() {
         walletService = null;
+        CommerceBalances.clearViews();
         registry = null;
         worldTreasuryMonitoring = false;
         Runnable removeListener = removeHudThemeListener;
@@ -414,6 +417,12 @@ class WalletRuntime extends Plugin {
         return result;
     }
 
+    public UIElement commerceBalances(Player viewer, UIElement panel, List<String> codes,
+            String accountId, String heading) {
+        return new CommerceBalances((Wallet) this, viewer, codes, accountId,
+                t, heading).above(panel);
+    }
+
     public WalletBalanceResult balance(int playerDbId, String currencyIdentifier) {
         if (walletService == null) {
             return WalletBalanceResult.failure(
@@ -600,7 +609,9 @@ class WalletRuntime extends Plugin {
         if (walletService == null) return accountTransferDatabaseFailure();
         AccountTransferResult result = walletService.transferPlayerToSystemIdempotent(payerDbId, payeeAccountId,
                 value, reason, currencyIdentifier, pluginIdentifier, correlationId);
-        if (result.success) refreshOnlineWalletHud(payerDbId);
+        if (result.success) {
+            refreshOnlineWalletHud(payerDbId, payeeAccountId);
+        }
         return result;
     }
 
@@ -609,22 +620,28 @@ class WalletRuntime extends Plugin {
         if (walletService == null) return accountTransferDatabaseFailure();
         AccountTransferResult result = walletService.transferSystemToPlayerIdempotent(payerAccountId, payeeDbId,
                 value, reason, currencyIdentifier, pluginIdentifier, correlationId);
-        if (result.success) refreshOnlineWalletHud(payeeDbId);
+        if (result.success) {
+            refreshOnlineWalletHud(payeeDbId, payerAccountId);
+        }
         return result;
     }
 
     public AccountTransferResult transferSystemToSystemIdempotent(String payerAccountId, String payeeAccountId,
             long value, String reason, String currencyIdentifier, String pluginIdentifier, String correlationId) {
         if (walletService == null) return accountTransferDatabaseFailure();
-        return walletService.transferSystemToSystemIdempotent(payerAccountId, payeeAccountId, value, reason,
+        var result = walletService.transferSystemToSystemIdempotent(payerAccountId, payeeAccountId, value, reason,
                 currencyIdentifier, pluginIdentifier, correlationId);
+        if (result.success) refreshCommerce(0, payerAccountId, payeeAccountId);
+        return result;
     }
 
     public AccountTransferResult transferWorldToSystemIdempotent(String payeeAccountId, long value, String reason,
             String currencyIdentifier, String pluginIdentifier, String correlationId) {
         if (walletService == null || worldSystemAccountId == null) return accountTransferDatabaseFailure();
-        return walletService.transferWorldToSystemIdempotent(worldSystemAccountId, payeeAccountId, value, reason,
+        var result = walletService.transferWorldToSystemIdempotent(worldSystemAccountId, payeeAccountId, value, reason,
                 currencyIdentifier, pluginIdentifier, correlationId);
+        if (result.success) refreshCommerce(0, payeeAccountId);
+        return result;
     }
 
     public WalletTransactionResult creditSystemAccountIdempotent(String accountId, long value, String reason,
@@ -633,8 +650,10 @@ class WalletRuntime extends Plugin {
             return WalletTransactionResult.failure(de.omegazirkel.risingworld.wallet.WalletErrorCode.DATABASE_ERROR,
                     "Wallet database is not available.");
         }
-        return walletService.creditSystemAccountIdempotent(accountId, value, reason, currencyIdentifier,
+        var result = walletService.creditSystemAccountIdempotent(accountId, value, reason, currencyIdentifier,
                 pluginIdentifier, correlationId);
+        if (result.success) refreshCommerce(0, accountId);
+        return result;
     }
 
     public AccountTransferResult transferPlayerToWorldIdempotent(int payerDbId, long value, String reason,
@@ -650,6 +669,7 @@ class WalletRuntime extends Plugin {
         AccountTransferResult result = walletService.reverseAccountTransferIdempotent(originalCorrelationId,
                 reversalCorrelationId, reason, pluginIdentifier);
         if (result.success && result.transfer != null) {
+            refreshCommerce(0);
             if ("PLAYER".equals(result.transfer.getPayerKind())) {
                 refreshOnlineWalletHud(Integer.parseInt(result.transfer.getPayerReference()));
             }
@@ -748,14 +768,26 @@ class WalletRuntime extends Plugin {
         player.deleteAttribute(WalletCurrencyHud.ATTRIBUTE_KEY);
     }
 
-    private static void refreshOnlineWalletHudAfterTransaction(int playerDbId, WalletTransactionResult result) {
+    private void refreshCommerce(int playerId, String... accounts) {
+        // A presentation failure must never turn a confirmed transfer into a failed call.
+        try {
+            enqueue(() -> {
+                if (walletService != null) CommerceBalances.refreshMatching(playerId, accounts);
+            });
+        } catch (RuntimeException ex) {
+            logger().warn("Could not queue balance refresh: " + ex.getMessage());
+        }
+    }
+
+    private void refreshOnlineWalletHudAfterTransaction(int playerDbId, WalletTransactionResult result) {
         if (!result.success) {
             return;
         }
         refreshOnlineWalletHud(playerDbId);
     }
 
-    private static void refreshOnlineWalletHud(int playerDbId) {
+    private void refreshOnlineWalletHud(int playerDbId, String... accounts) {
+        refreshCommerce(playerDbId, accounts);
         Player player = Server.getPlayerByDbID(playerDbId);
         if (player != null && player.isConnected() && player.isSpawned() && isWalletHudEnabled(player)) {
             syncWalletHud(player);
@@ -772,7 +804,8 @@ class WalletRuntime extends Plugin {
         }
     }
 
-    private static void refreshAllWalletHuds() {
+    private void refreshAllWalletHuds() {
+        refreshCommerce(0);
         for (Player player : Server.getAllPlayers()) {
             syncWalletHud(player);
         }

@@ -1,5 +1,7 @@
 # OZ - Wallet
 
+Commerce balances use wrapping ItemSlot rows for the viewer and an optional mirrored system account. Wallet refreshes open views after successful transfers. Custom names use the configured text unless translated under tc.commerce.names.
+
 The inventory HUD uses the shared InventorySidebar and ItemSlot from OZ Tools 0.45.0 or later.
 
 Wallet inventory and overview adopt OZ Tools UI themes. The inventory wallet updates for connected players when the theme changes. Theme colors require OZ Tools 0.34.0 or later. Older Tools versions retain the existing appearance.
