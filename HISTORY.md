@@ -4,7 +4,11 @@
 
 ## Unreleased
 
-- Commerce balances use wrapping ItemSlot rows for the viewer and an optional mirrored system account. Wallet refreshes open views after successful transfers. Custom names use the configured text unless translated under tc.commerce.names.
+## [0.14.0] - 2026-12-31
+
+Shop and Marketplace now show the currencies used for trading, including zero balances. Hover over a currency icon for its name, code and exact balance. Trader accounts use the same layout on the right.
+
+Install OZ Tools 0.46.0 before Wallet when using Shop 0.17.0 or Marketplace 0.11.0. Existing balances and currency definitions are preserved.
 
 ## [0.13.0] - 2026-12-26
 - Show up to six inventory currencies in three columns with large item icons, white in-slot amounts and exact tooltips.
